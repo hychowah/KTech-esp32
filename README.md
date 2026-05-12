@@ -31,7 +31,6 @@ KTech/
 
 ## Install From PlatformIO
 
-Once this folder is published as its own Git repository, a consumer project can add it directly to `platformio.ini`:
 
 ```ini
 lib_deps =
