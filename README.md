@@ -11,13 +11,6 @@
 - Non-blocking `poll()` loop for periodic status requests and inbound frame processing
 - Optional FreeRTOS auto-polling task layered on top of `poll()`
 
-What stays outside this library by default:
-
-- Valve-specific homing logic
-- Percentage-to-angle conversion for a particular mechanism
-- Full application orchestration, UI policy, ESP-NOW, and other device-specific coordination
-
-The library now also offers an optional RTOS helper task for teams that want the old "motor owns its own polling loop" behavior. It is optional so the library still works in simple `loop()`-driven sketches and in systems where the application wants to own scheduling itself.
 
 ## Repository Layout
 
@@ -45,7 +38,6 @@ lib_deps =
   https://github.com/hychowah/KTech-esp32.git#main
 ```
 
-If you later publish to the PlatformIO registry, replace the Git URL with the package reference.
 
 ## Minimal Usage
 
@@ -183,11 +175,3 @@ Registration rules for shared-bus mode:
 - `AutoPollTaskConfig.intervalMs` is task frequency, not CAN request frequency.
 - `startAutoPollingTask()` is optional and keeps compatibility with task-based designs like your current receiver implementation.
 
-## Current Release State
-
-This is the first standalone scaffold. Before publishing it as a public dependency, complete these checks on hardware:
-
-- TWAI bring-up on the target ESP32 board
-- periodic status polling and disconnect detection
-- enable/disable and speed commands
-- multi-turn position commands for the intended gear ratio
