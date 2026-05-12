@@ -11,6 +11,8 @@
 
 namespace KTech {
 
+class KTechBus;
+
 class KTechMotor {
 public:
     KTechMotor() = default;
@@ -47,10 +49,12 @@ public:
     Result setOutputSpeedRpm(int32_t outputRpm);
 
 private:
+    friend class KTechBus;
+
     static void autoPollingTaskEntry(void* context);
 
     Result sendCommandFrame(const CanFrame& frame);
-    Result pollLocked();
+    Result pollLocked(bool receiveIncomingFrames);
     bool createCommandFrame(Command command, CanFrame& frame) const;
     bool buildNextPollFrame(uint32_t nowMs, CanFrame& frame);
     bool processIncomingFrameLocked(const CanFrame& frame);
@@ -68,6 +72,7 @@ private:
     TaskHandle_t autoPollTaskHandle_ = nullptr;
     volatile bool autoPollingEnabled_ = false;
     AutoPollTaskConfig autoPollTaskConfig_;
+    bool isManagedByBus_ = false;
 
     uint32_t status1RequestMs_ = 0;
     uint32_t status2RequestMs_ = 0;

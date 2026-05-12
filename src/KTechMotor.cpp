@@ -71,6 +71,7 @@ Result KTechMotor::begin(const MotorConfig& config, TwaiTransport& transport) {
     transport_ = &transport;
     status_ = MotorStatus{};
     status_.configured = true;
+    isManagedByBus_ = false;
     return Result::Ok;
 }
 
@@ -101,6 +102,7 @@ void KTechMotor::end() {
     singleTurnRequestMs_ = 0;
     multiTurnRequestMs_ = 0;
     autoPollTaskConfig_ = AutoPollTaskConfig{};
+    isManagedByBus_ = false;
 }
 
 bool KTechMotor::isInitialized() const {
@@ -149,10 +151,13 @@ Result KTechMotor::poll() {
     if (!lock.locked()) {
         return Result::DriverError;
     }
-    return pollLocked();
+    if (isManagedByBus_) {
+        return Result::InvalidArgument;
+    }
+    return pollLocked(true);
 }
 
-Result KTechMotor::pollLocked() {
+Result KTechMotor::pollLocked(bool receiveIncomingFrames) {
     if (!isInitialized()) {
         return Result::NotInitialized;
     }
@@ -160,9 +165,11 @@ Result KTechMotor::pollLocked() {
         return Result::NotInitialized;
     }
 
-    CanFrame incomingFrame;
-    while (transport_->receive(incomingFrame, 0)) {
-        processIncomingFrameLocked(incomingFrame);
+    if (receiveIncomingFrames) {
+        CanFrame incomingFrame;
+        while (transport_->receive(incomingFrame, 0)) {
+            processIncomingFrameLocked(incomingFrame);
+        }
     }
 
     CanFrame pollFrame;
@@ -258,6 +265,9 @@ Result KTechMotor::startAutoPollingTask(const AutoPollTaskConfig& config) {
     }
     if (!transport_->isReady()) {
         return Result::NotInitialized;
+    }
+    if (isManagedByBus_) {
+        return Result::InvalidArgument;
     }
     if (config.intervalMs == 0 || config.stackSize < 2048) {
         return Result::InvalidArgument;

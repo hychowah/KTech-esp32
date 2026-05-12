@@ -56,6 +56,10 @@ void setup() {
     motorConfig.gearRatio = 36;
     motorConfig.defaultPositionMotorRpm = 1200;
     motorConfig.speedControlLimitOutputRpm = 100;
+    motorConfig.pollIntervals.status1Ms = 200;
+    motorConfig.pollIntervals.status2Ms = 200;
+    motorConfig.pollIntervals.singleTurnMs = 1000;
+    motorConfig.pollIntervals.multiTurnMs = 50;
 
     const KTech::Result beginResult = motor.begin(motorConfig, twaiTransport);
     if (beginResult != KTech::Result::Ok) {
@@ -64,6 +68,8 @@ void setup() {
     }
 
     KTech::AutoPollTaskConfig taskConfig;
+    // Task wake interval: how often the background task calls motor.poll().
+    // This is separate from motorConfig.pollIntervals above.
     taskConfig.intervalMs = 1;
     taskConfig.stackSize = 4096;
     taskConfig.priority = 1;

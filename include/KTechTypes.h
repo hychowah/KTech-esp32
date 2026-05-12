@@ -84,6 +84,9 @@ inline CanFrame fromTwaiMessage(const twai_message_t& message) {
 }
 
 struct PollIntervals {
+    // Protocol request cadence in milliseconds.
+    // These values control how often KTechMotor asks the motor for each type of status.
+    // They do not control how often the RTOS auto-poll task wakes up.
     uint32_t status1Ms = 200;
     uint32_t status2Ms = 200;
     uint32_t singleTurnMs = 1000;
@@ -91,6 +94,9 @@ struct PollIntervals {
 };
 
 struct AutoPollTaskConfig {
+    // RTOS task wake interval in milliseconds.
+    // This controls how often the background task calls KTechMotor::poll().
+    // The actual CAN request cadence still comes from MotorConfig::pollIntervals.
     uint32_t intervalMs = 1;
     uint32_t stackSize = 4096;
     UBaseType_t priority = 1;
@@ -126,6 +132,8 @@ struct MotorConfig {
     int32_t speedControlLimitOutputRpm = 3000;
     uint32_t canIdPrefix = kDefaultCanIdPrefix;
     uint32_t connectionTimeoutMs = 500;
+    // Per-request protocol timing.
+    // Example: multiTurnMs = 50 means ask for multi-turn angle every 50 ms.
     PollIntervals pollIntervals;
 };
 

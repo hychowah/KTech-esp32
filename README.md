@@ -6,6 +6,7 @@
 
 - Native ESP32 TWAI transport based on `driver/twai.h`
 - KTech motor protocol encoding and response parsing
+- Shared `KTechBus` manager for multiple motors on one CAN bus
 - Explicit motor configuration and status snapshots
 - Non-blocking `poll()` loop for periodic status requests and inbound frame processing
 - Optional FreeRTOS auto-polling task layered on top of `poll()`
@@ -33,6 +34,7 @@ KTech/
 
 - `examples/BasicMotorControl` shows the simplest manual `poll()` integration.
 - `examples/AutoPollMotorControl` shows the optional FreeRTOS auto-polling task.
+- `examples/MultiMotorSharedBus` shows two motors with different IDs and gear ratios sharing one CAN bus safely.
 
 ## Install From PlatformIO
 
@@ -95,9 +97,81 @@ taskConfig.priority = 1;
 motor.startAutoPollingTask(taskConfig);
 ```
 
+Important distinction:
+
+- `AutoPollTaskConfig.intervalMs` controls how often the RTOS task wakes up and calls `poll()`.
+- `MotorConfig.pollIntervals.*` controls how often `poll()` actually sends each status request on the CAN bus.
+
+Example:
+
+```cpp
+KTech::MotorConfig motorConfig;
+motorConfig.pollIntervals.status1Ms = 200;
+motorConfig.pollIntervals.status2Ms = 200;
+motorConfig.pollIntervals.singleTurnMs = 1000;
+motorConfig.pollIntervals.multiTurnMs = 50;
+
+KTech::AutoPollTaskConfig taskConfig;
+taskConfig.intervalMs = 1;
+```
+
+In that setup, the background task runs every 1 ms, but the library still only sends:
+
+- `ReadStatus1` every 200 ms
+- `ReadStatus2` every 200 ms
+- `ReadSingleTurnAngle` every 1000 ms
+- `ReadMultiTurnAngle` every 50 ms
+
 Use this mode when you want the library to own periodic RX/status polling. Keep using manual `poll()` when your application already has a task model and you want all scheduling to stay at the application layer.
 
 See `examples/AutoPollMotorControl` for a complete sketch using this mode.
+
+## Multiple Motors On One Bus
+
+For more than one motor on the same CAN bus, use `KTechBus` as the shared bus owner.
+It reads the TWAI RX queue once, dispatches frames to registered motors by CAN ID, and runs each motor's outgoing poll schedule without letting motor instances steal each other's frames.
+The current bus manager supports up to 8 registered motors on the same `TwaiTransport`.
+
+Single-motor usage can still call `motor.poll()` directly.
+Multi-motor usage should call `bus.poll()` or `bus.startAutoPollingTask(...)` instead.
+
+```cpp
+#include <KTechBus.h>
+
+KTech::TwaiTransport twai;
+KTech::KTechBus bus;
+KTech::KTechMotor motorA;
+KTech::KTechMotor motorB;
+
+void setup() {
+  // Initialize TWAI and both motors first.
+  bus.begin(twai);
+  bus.registerMotor(motorA);
+  bus.registerMotor(motorB);
+}
+
+void loop() {
+  bus.poll();
+}
+```
+
+If you want background polling for the shared bus, start the task on the bus rather than on each motor:
+
+```cpp
+KTech::AutoPollTaskConfig taskConfig;
+taskConfig.intervalMs = 1;
+taskConfig.stackSize = 4096;
+taskConfig.priority = 1;
+
+bus.startAutoPollingTask(taskConfig);
+```
+
+Registration rules for shared-bus mode:
+
+- Call `motor.begin(...)` first for each motor, then `bus.begin(...)`, then `bus.registerMotor(...)`.
+- All registered motors must use the same `TwaiTransport` instance.
+- Do not start a per-motor auto-poll task before registering that motor to the bus.
+- When a motor is registered to `KTechBus`, direct `motor.poll()` and per-motor `startAutoPollingTask()` are intentionally rejected to prevent shared-bus RX conflicts.
 
 ## Motor API Notes
 
@@ -106,6 +180,7 @@ See `examples/AutoPollMotorControl` for a complete sketch using this mode.
 - `getStatus()` returns the latest decoded telemetry snapshot.
 - `MotorStatus::voltageCentivolts` stores the raw status voltage in centivolts, so divide by `100.0f` to get volts.
 - `poll()` is still the core primitive. The RTOS helper task simply calls it automatically at a fixed interval.
+- `AutoPollTaskConfig.intervalMs` is task frequency, not CAN request frequency.
 - `startAutoPollingTask()` is optional and keeps compatibility with task-based designs like your current receiver implementation.
 
 ## Current Release State
