@@ -104,6 +104,7 @@ See `examples/AutoPollMotorControl` for a complete sketch using this mode.
 - `moveToOutputAngleCentidegrees()` uses output-side centidegrees and a motor-shaft RPM limit.
 - `setOutputSpeedRpm()` uses output-side RPM and applies the configured gear ratio internally.
 - `getStatus()` returns the latest decoded telemetry snapshot.
+- `MotorStatus::voltageCentivolts` stores the raw status voltage in centivolts, so divide by `100.0f` to get volts.
 - `poll()` is still the core primitive. The RTOS helper task simply calls it automatically at a fixed interval.
 - `startAutoPollingTask()` is optional and keeps compatibility with task-based designs like your current receiver implementation.
 

@@ -137,7 +137,7 @@ struct MotorStatus {
     int16_t encoderValue = 0;
     int32_t singleTurnAngleCentidegrees = 0;
     int64_t multiTurnAngleCentidegrees = 0;
-    uint16_t voltageDecivolts = 0;
+    uint16_t voltageCentivolts = 0;
     int16_t currentMilliamps = 0;
     int16_t iq = 0;
     int32_t rpm = 0;

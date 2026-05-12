@@ -201,7 +201,7 @@ bool KTechMotor::processIncomingFrameLocked(const CanFrame& frame) {
     switch (static_cast<Command>(frame.data[0])) {
         case Command::ReadStatus1:
             status_.temperatureCelsius = frame.data[1];
-            status_.voltageDecivolts = static_cast<uint16_t>(frame.data[2] | (frame.data[3] << 8));
+            status_.voltageCentivolts = static_cast<uint16_t>(frame.data[2] | (frame.data[3] << 8));
             status_.currentMilliamps = static_cast<int16_t>(frame.data[4] | (frame.data[5] << 8));
             status_.enabled = frame.data[6] != 0;
             status_.errorState = frame.data[7];
