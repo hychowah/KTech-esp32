@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+*.tar.gz
+*.zip
+compile_commands.json
