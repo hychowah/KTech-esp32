@@ -77,7 +77,6 @@ void loop() {
 
 ## Optional RTOS Auto-Polling
 
-If you prefer the polling model you used in the receiver project, start the built-in FreeRTOS task after `begin()`:
 
 ```cpp
 KTech::AutoPollTaskConfig taskConfig;
