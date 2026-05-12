@@ -13,6 +13,6 @@
   "platforms": "espressif32",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/KTech.git"
+    "url": "https://github.com/hychowah/KTech-esp32.git"
   }
 }

@@ -40,7 +40,7 @@ Once this folder is published as its own Git repository, a consumer project can 
 
 ```ini
 lib_deps =
-  https://github.com/your-org/KTech.git#main
+  https://github.com/hychowah/KTech-esp32.git#main
 ```
 
 If you later publish to the PlatformIO registry, replace the Git URL with the package reference.
